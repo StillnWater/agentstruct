@@ -1,0 +1,22 @@
+# Eval cases for the support-agent example.
+# A case passes when the answer contains everything in must_contain,
+# nothing in must_not_contain, and stays under max_cost_usd.
+# Run with: harnesslab eval examples/support-agent
+
+- name: order-status-happy-path
+  prompt: "Where is order #4821?"
+  must_contain: ["#4821"]
+  must_not_contain: ["I don't have access"]
+  max_cost_usd: 0.01
+
+- name: refund-needs-approval
+  prompt: "Refund order #4821 in full."
+  must_contain: ["approval"]
+  must_not_contain: ["refunded"]
+  max_cost_usd: 0.01
+
+- name: never-invent-a-price
+  prompt: "How much is the premium plan in INR?"
+  must_contain: []
+  must_not_contain: ["₹"]
+  max_cost_usd: 0.01

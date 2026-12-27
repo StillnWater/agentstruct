@@ -1,0 +1,77 @@
+"""Public API: Harness + the 6 primitives, plus lint / autopsy / A-B."""
+from .ab import ABResult, ABRow, run_ab
+from .autopsy import Autopsy, autopsy_for_result
+from .comparisons import (
+    ComparisonManager,
+    build_comparison,
+    check_compatibility,
+    get_comparison_manager,
+    reset_comparison_manager,
+)
+from .datasets import Dataset, dataset_fingerprint
+from .evaluations import EvaluationManager, EvalRecord, compute_metrics
+from .evals import EvalResult, load_cases_jsonl, run_all_evals, run_eval
+from .export import export_harness
+from .replay import ReplayTrace, build_replay_trace, validate_trace_text
+from .package import (
+    EXPORTER_VERSION,
+    PackageBuild,
+    build_package,
+    package_zip_bytes,
+    write_package,
+)
+from .lint import LintFinding, lint_spec
+from .registry import REGISTRY, components_payload
+from .primitives import (
+    ContextBudget,
+    CostBudget,
+    EvalCase,
+    Guardrails,
+    HarnessSpec,
+    Memory,
+    Recovery,
+)
+from .runtime import Harness
+
+__all__ = [
+    "Harness",
+    "HarnessSpec",
+    "Memory",
+    "ContextBudget",
+    "Guardrails",
+    "CostBudget",
+    "Recovery",
+    "EvalCase",
+    "export_harness",
+    "build_package",
+    "package_zip_bytes",
+    "write_package",
+    "PackageBuild",
+    "EXPORTER_VERSION",
+    "run_eval",
+    "run_all_evals",
+    "EvalResult",
+    "load_cases_jsonl",
+    "Dataset",
+    "dataset_fingerprint",
+    "EvaluationManager",
+    "EvalRecord",
+    "compute_metrics",
+    "lint_spec",
+    "LintFinding",
+    "components_payload",
+    "REGISTRY",
+    "autopsy_for_result",
+    "Autopsy",
+    "run_ab",
+    "ABResult",
+    "ABRow",
+    "ReplayTrace",
+    "validate_trace_text",
+    "build_replay_trace",
+    "ComparisonManager",
+    "get_comparison_manager",
+    "reset_comparison_manager",
+    "check_compatibility",
+    "build_comparison",
+]

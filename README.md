@@ -1,0 +1,301 @@
+# Agenstruct
+
+**Design the harness. Own the code. Prove it works.**
+
+Agenstruct is an open-source, local-first visual IDE for building, integrating, running and evaluating AI agent harnesses.
+
+![Agenstruct landing page](agenstruct/docs/design/redesign-preview/final-landing-desktop.png)
+
+> Status: working local MVP core. The Build → Run → Evaluate → Replay → Compare loop is implemented for mock execution and dry-run evaluation. Live provider execution code exists but has not yet been verified with a real provider key. INTEGRATE features such as BYOA and framework adapters are planned, not shipped. Licensed under the [MIT License](LICENSE).
+
+## The problem
+
+Most agent projects connect a model to tools and stop there. Reliability depends on the harness around the model: what context is kept, what memory persists, which tools are allowed, what needs approval, how much a run may cost, how failures recover, and whether changes actually improve results.
+
+Agenstruct treats that harness as engineering infrastructure. You compose it visually, compile it into readable Python you own, run it locally, inspect structured traces, evaluate it against reusable datasets, replay recorded executions, and compare versions from recorded evidence.
+
+## Three pillars
+
+### BUILD
+
+Visually compose harness architecture in Build Studio, configure policies through schema-driven controls, validate against the real Python core, and compile the design into a modular Python package.
+
+Implemented today: hub-and-spoke canvas, five live primitives, HarnessSpec validation, Harness Lint, source inspector, package download, draft autosave.
+
+### INTEGRATE
+
+Bring existing agents, frameworks, model providers, tools, and custom components into Agenstruct without forcing a rewrite.
+
+Implemented today: LiteLLM-based provider configuration through environment variables and a CLI. Planned: generic Python callable adapter, public Python SDK, Custom Component SDK, MCP integration, and framework adapters. Adapters must state honestly what they can observe and enforce; black-box integration must not claim internal policy enforcement without hooks.
+
+### RUN & EVALUATE
+
+Execute a built harness locally, capture JSONL traces, inspect events, run datasets, replay recorded executions, and compare harness versions.
+
+Implemented today: Run Studio, mock runs, dry-run evaluation, Trace Explorer, datasets, evaluation records, deterministic read-only replay, and evidence-based A/B comparison.
+
+## Six harness categories
+
+- Context Engineering — implemented
+- Memory Management — implemented
+- Tool Governance — implemented
+- Resource Governance — implemented
+- Reliability & Recovery — implemented
+- Runtime Verification — planned
+
+## Genuine product evidence
+
+![Run Studio local mock execution](agenstruct/apps/studio/public/run-studio-trace.webp)
+
+The screenshot above is the real Run Studio after a local **mock** execution (`797ef8e3a8ba`, four trace events). It is not a live model run and not a benchmark.
+
+Execution modes are deliberately distinct:
+
+- **Mock run:** real guardrail/cost gates, canned `[mock]` answer, $0, no provider key.
+- **Dry-run evaluation:** estimates only, no model call.
+- **Live run:** provider call through LiteLLM using environment-provided keys. Code exists; live verification is still pending.
+
+## Architecture
+
+```text
+Next.js Studio
+  Landing · Build Studio · Run Studio · Evaluation Studio · Replay
+        |
+        | local HTTP, default http://127.0.0.1:8000
+        v
+FastAPI Python core (harnesslab)
+  HarnessSpec · registry · validation · lint · compiler
+  runs · datasets · evaluations · replay · comparisons
+        |
+        | rebuilds and supervises generated package in a subprocess
+        v
+Generated Python package
+  readable source · vendored runtime · harness.yaml · eval cases
+        |
+        v
+Local evidence in ~/.agenstruct/
+  traces · datasets · evaluations · comparisons
+```
+
+Key decisions:
+
+- The Python Pydantic schema is authoritative for HarnessSpec.
+- The frontend never fakes validation from its offline schema snapshot.
+- Build Studio uses hub-and-spoke semantics, not generic workflow edges.
+- Run Studio executes only a successfully built artifact, never a draft.
+- Generated packages vendor the runtime and import nothing from `harnesslab`.
+- Replay is read-only recorded-event playback; it never re-runs tools or providers.
+- Comparison is descriptive and evidence-based; it does not claim statistical significance or a universal winner.
+- Subprocess execution is a process boundary, **not** a hardened OS/container sandbox.
+
+## Technology stack
+
+Frontend: Next.js 15.5.4, React 19, TypeScript, Tailwind CSS v4, React Flow/XYFlow, Three.js, React Three Fiber, GSAP, Framer Motion, lucide-react, npm.
+
+Python core: Python 3.10+, Pydantic, FastAPI, Uvicorn, LiteLLM, PyYAML, Hatchling, pytest, pip/venv.
+
+Persistence: local files under `~/.agenstruct/`; no database and no mandatory cloud account.
+
+## Repository structure
+
+```text
+.
+├── README.md
+├── PRD.md                  # canonical product specification
+├── AGENTS.md               # instructions for AI coding agents
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── CHANGELOG.md
+├── .github/                # CI, issue templates, PR template
+├── agenstruct/
+│   ├── apps/studio/        # Next.js landing page and studios
+│   └── docs/               # implementation, design, workspace and SWOC docs
+└── harnesslab/
+    ├── src/harnesslab/     # Python core; package name remains harnesslab
+    ├── tests/
+    └── examples/support-agent/
+```
+
+## Quickstart
+
+Prerequisites: Python 3.10+, Node.js 20+ (Node 24/npm 10 verified in development), npm.
+
+Start the Python core first.
+
+### Linux / macOS
+
+Terminal 1 — Python core:
+
+```bash
+cd harnesslab
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]" fastapi uvicorn httpx
+.venv/bin/harnesslab serve
+```
+
+Terminal 2 — Studio:
+
+```bash
+cd agenstruct/apps/studio
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000>. Routes: `/`, `/studio/build`, `/studio/run`, `/studio/evaluate`. `/studio` redirects to `/studio/build`.
+
+Production frontend alternative:
+
+```bash
+cd agenstruct/apps/studio
+npm run build
+npx next start -p 3100
+```
+
+### Windows PowerShell
+
+Terminal 1 — Python core:
+
+```powershell
+cd harnesslab
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]" fastapi uvicorn httpx
+.\.venv\Scripts\harnesslab.exe serve
+```
+
+Terminal 2 — Studio:
+
+```powershell
+cd agenstruct\apps\studio
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000>.
+
+Do not use `python -m harnesslab serve`; the package has no `__main__.py`. Use the `harnesslab` console script.
+
+### Core URL configuration
+
+The Studio defaults to `http://127.0.0.1:8000`. To use another local core address, set this before starting Next.js:
+
+```bash
+NEXT_PUBLIC_AGENSTRUCT_CORE_URL=http://127.0.0.1:8000 npm run dev
+```
+
+If you change the Studio origin or core host/port, the Python core CORS allowlist may also need updating. The default core allows localhost Studio origins on ports 3000 and 3100.
+
+## Create and run an example harness
+
+In the Studio:
+
+1. Start the Python core.
+2. Open `/studio/build`.
+3. Load the support-agent example or compose a harness.
+4. Validate it against the Python core.
+5. Build the package and inspect/download the generated source.
+6. Open `/studio/run` and choose **Mock run**.
+7. Inspect the JSONL trace in Trace Explorer.
+8. Open `/studio/evaluate`, create or import a dataset, and run a dry-run or mock evaluation.
+9. Replay a recorded trace or compare two compatible evaluation records.
+
+From the command line:
+
+```bash
+cd harnesslab
+.venv/bin/harnesslab build examples/support-agent --out /tmp/out
+cd /tmp/out/support-agent-harness
+pip install -e .
+python -m support_agent run "Where is order #4821?" --mock
+python -m support_agent eval --dry-run
+python -m support_agent lint
+```
+
+## Generated Python package
+
+A valid support-agent build currently generates 12 files:
+
+```text
+support-agent-harness/
+├── pyproject.toml
+├── README.md
+├── harness.yaml
+├── policies/permissions.yaml
+├── evaluations/test_cases.jsonl
+└── src/support_agent/
+    ├── __init__.py
+    ├── config.py
+    ├── primitives.py
+    ├── runtime.py
+    ├── evals.py
+    ├── lint.py
+    └── __main__.py
+```
+
+The package vendors the runtime at export time, so later core fixes require re-export. It is readable and editable; the Studio is not required to run it.
+
+## Implemented versus planned
+
+| Area | Implemented | Planned / not yet verified |
+|---|---|---|
+| BUILD | Visual canvas, five primitives, validation, lint, compiler, source inspector, package download | Runtime Verification primitive |
+| INTEGRATE | LiteLLM provider configuration, CLI, package export | BYOA callable adapter, SDK, Custom Component SDK, MCP, framework adapters, spec import |
+| RUN | Mock run, dry-run, subprocess execution, traces, history, Trace Explorer | Live provider verification, checkpoint/resume, hardened sandbox |
+| EVALUATE | Datasets, evaluations, metrics, replay, A/B comparison, Failure Autopsy CLI | Repeated-run statistics, GitHub Actions eval workflows, scorecard |
+
+## Tests
+
+Python:
+
+```bash
+cd harnesslab
+.venv/bin/python -m pytest tests/ -q
+```
+
+Frontend:
+
+```bash
+cd agenstruct/apps/studio
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+CI runs the same checks without provider API keys.
+
+## Known limitations
+
+- Live provider run/evaluation/comparison has not been verified.
+- Runtime Verification is planned.
+- BYOA, framework adapters, MCP, public SDK, and Custom Component SDK are planned.
+- HarnessSpec does not yet have an explicit `schema_version` or migration system.
+- Subprocess execution is not a hardened sandbox.
+- Generated packages need re-export after core runtime fixes.
+- No frontend or end-to-end test suite exists yet.
+- History search/pagination is incomplete.
+- Large traces have not been load-tested in the browser.
+- The name Agenstruct is a working name; final brand/domain/trademark clearance is not complete.
+
+## Roadmap
+
+1. Public repository and SWOC readiness.
+2. Generic Python callable adapter with an honest enforcement contract.
+3. Runtime Verification primitive.
+4. Live provider verification.
+5. HarnessSpec versioning and migrations.
+6. Python SDK, Custom Component SDK, MCP, and one framework adapter.
+7. Evaluation scorecard, GitHub Actions workflows, and Harness Packs.
+
+See [PRD.md](PRD.md) for the authoritative roadmap and
+[agenstruct/docs/SWOC.md](agenstruct/docs/SWOC.md) for contributor-ready work.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and the relevant PRD sections before changing architecture, public APIs, or HarnessSpec.
+
+## Security
+
+Do not post vulnerabilities publicly. See [SECURITY.md](SECURITY.md). Never commit API keys, private traces, or local runtime data.
+
+## License
+
+Agenstruct is licensed under the [MIT License](LICENSE).

@@ -1,0 +1,66 @@
+# Agenstruct Studio
+
+Next.js frontend for Agenstruct: landing page, Build Studio, Run Studio, Evaluation Studio, and deterministic Replay.
+
+## Requirements
+
+- Node.js 20+ (Node 24/npm 10 verified in development)
+- npm
+- Agenstruct Python core running locally for validation and Studio data
+
+## Run
+
+Start the Python core from the repository root first:
+
+```bash
+cd harnesslab
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]" fastapi uvicorn httpx
+.venv/bin/harnesslab serve
+```
+
+Then start the Studio:
+
+```bash
+cd agenstruct/apps/studio
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+Routes:
+
+- `/` — landing page
+- `/studio` — redirects to `/studio/build`
+- `/studio/build` — Build Studio
+- `/studio/run` — Run Studio
+- `/studio/evaluate` — Evaluation Studio and Compare tab
+- `/studio/replay/run/[runId]` — recorded run replay
+- `/studio/replay/evaluation/[evalId]/[traceId]` — evaluation-case replay
+
+## Core URL
+
+Default Python core URL: `http://127.0.0.1:8000`.
+
+Override before starting Next.js:
+
+```bash
+NEXT_PUBLIC_AGENSTRUCT_CORE_URL=http://127.0.0.1:8000 npm run dev
+```
+
+Changing Studio origin or core host/port may require updating the Python core CORS allowlist.
+
+## Checks
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+## Notes
+
+- Fonts are self-hosted; do not switch to runtime Google Fonts.
+- The Python Pydantic schema is authoritative. The committed schema snapshot is only an offline palette/inspector fallback; validation is never faked.
+- Mock and dry-run execution must be labelled accurately. Live provider execution requires environment-provided keys in the Python core process and has not yet been verified.

@@ -1,0 +1,339 @@
+{
+  "components": [
+    {
+      "category": "Context Engineering",
+      "defaults": {
+        "compact_at": 6000,
+        "max_tokens": 8000,
+        "never_drop": [
+          "system"
+        ]
+      },
+      "description": "Token-window policy for the run: the maximum context size, when to compact or summarise, and which messages compaction may never drop. Applies to every model call in the run.",
+      "field": "context",
+      "field_help": {
+        "compact_at": "Compact/summarise once the context reaches this many tokens. Must be below max_tokens, or compaction never runs.",
+        "max_tokens": "Maximum context window in tokens. The run dies at this cap if compaction never triggers.",
+        "never_drop": "Message roles compaction may never remove. Keep 'system' here or the system prompt itself can be dropped."
+      },
+      "field_options": {},
+      "icon": "Brain",
+      "id": "context",
+      "name": "Context Budget",
+      "schema": {
+        "description": "Max tokens, when to compact/summarize, what never gets dropped.",
+        "properties": {
+          "compact_at": {
+            "default": 6000,
+            "title": "Compact At",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "default": 8000,
+            "title": "Max Tokens",
+            "type": "integer"
+          },
+          "never_drop": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Never Drop",
+            "type": "array"
+          }
+        },
+        "title": "ContextBudget",
+        "type": "object"
+      },
+      "scope": "per-run \u00b7 every model call",
+      "short": "What reaches the model \u2014 and what never gets dropped.",
+      "status": "supported"
+    },
+    {
+      "category": "Memory Management",
+      "defaults": {
+        "forget_after_days": 30,
+        "persist": [],
+        "store": "sqlite"
+      },
+      "description": "What persists across sessions, what gets forgotten, and where it is stored. 'persist' names the keys worth keeping \u2014 for example user preferences and open tickets.",
+      "field": "memory",
+      "field_help": {
+        "forget_after_days": "Days before a persisted memory is forgotten. 0 with persist on means everything is forgotten immediately.",
+        "persist": "Keys to keep across sessions. With store 'none', nothing is actually kept.",
+        "store": "Where memory lives: 'sqlite' (local file), 'json' (local file) or 'none' (no persistence)."
+      },
+      "field_options": {
+        "store": [
+          "sqlite",
+          "json",
+          "none"
+        ]
+      },
+      "icon": "Database",
+      "id": "memory",
+      "name": "Memory",
+      "schema": {
+        "description": "What persists across sessions, what gets forgotten.",
+        "properties": {
+          "forget_after_days": {
+            "default": 30,
+            "title": "Forget After Days",
+            "type": "integer"
+          },
+          "persist": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Persist",
+            "type": "array"
+          },
+          "store": {
+            "default": "sqlite",
+            "title": "Store",
+            "type": "string"
+          }
+        },
+        "title": "Memory",
+        "type": "object"
+      },
+      "scope": "persistent \u00b7 across sessions",
+      "short": "What the agent remembers, retrieves and forgets.",
+      "status": "supported"
+    },
+    {
+      "category": "Tool Governance",
+      "defaults": {
+        "allowed_tools": [],
+        "blocked": [],
+        "needs_approval": []
+      },
+      "description": "Tool policy enforced before any tool call reaches the agent: an allowlist, a list that needs human approval, and a blocklist. A tool in both the allowlist and the blocklist can never pass, so the studio flags it.",
+      "field": "guardrails",
+      "field_help": {
+        "allowed_tools": "Tools the agent may call. When non-empty, any tool not listed here is blocked.",
+        "blocked": "Tools that are always refused, even if they also appear in allowed_tools.",
+        "needs_approval": "Tools that pause the run for human approval instead of executing."
+      },
+      "field_options": {},
+      "icon": "ShieldCheck",
+      "id": "guardrails",
+      "name": "Guardrails",
+      "schema": {
+        "description": "Which tools are allowed, what needs human approval, what gets blocked.",
+        "properties": {
+          "allowed_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Tools",
+            "type": "array"
+          },
+          "blocked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocked",
+            "type": "array"
+          },
+          "needs_approval": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Needs Approval",
+            "type": "array"
+          }
+        },
+        "title": "Guardrails",
+        "type": "object"
+      },
+      "scope": "per-tool-call \u00b7 enforced pre-call",
+      "short": "Which tools may run \u2014 and which need a human.",
+      "status": "supported"
+    },
+    {
+      "category": "Resource Governance",
+      "defaults": {
+        "max_usd_per_run": 0.5,
+        "max_usd_per_user_per_day": 5.0,
+        "on_cap": "stop"
+      },
+      "description": "Money ceilings for the run: a per-run cap and a per-user daily cap, plus what happens at the cap. The runtime estimates the cost before the first model call and refuses to start a run it already knows is over budget.",
+      "field": "cost",
+      "field_help": {
+        "max_usd_per_run": "Maximum spend for one run, in USD. A cap below the cost of a single short call means no run can ever succeed.",
+        "max_usd_per_user_per_day": "Maximum spend per user per day, in USD. Below the per-run cap, the first run can exhaust the whole day.",
+        "on_cap": "What happens at the cap: 'stop' the run, 'warn' and continue, or 'downgrade' to a cheaper model."
+      },
+      "field_options": {
+        "on_cap": [
+          "stop",
+          "warn",
+          "downgrade"
+        ]
+      },
+      "icon": "Gauge",
+      "id": "cost",
+      "name": "Cost Budget",
+      "schema": {
+        "description": "Max $ / tokens per run and per user, what happens at the cap.",
+        "properties": {
+          "max_usd_per_run": {
+            "default": 0.5,
+            "title": "Max Usd Per Run",
+            "type": "number"
+          },
+          "max_usd_per_user_per_day": {
+            "default": 5.0,
+            "title": "Max Usd Per User Per Day",
+            "type": "number"
+          },
+          "on_cap": {
+            "default": "stop",
+            "title": "On Cap",
+            "type": "string"
+          }
+        },
+        "title": "CostBudget",
+        "type": "object"
+      },
+      "scope": "per-run \u00b7 per-user per-day",
+      "short": "Tokens, cost and time \u2014 enforced, not hoped for.",
+      "status": "supported"
+    },
+    {
+      "category": "Reliability & Recovery",
+      "defaults": {
+        "fallback_model": null,
+        "max_retries": 2,
+        "stop_on_loop": 3
+      },
+      "description": "What happens when a model call fails or the agent loops: bounded retries, an optional fallback model, and a loop detector that stops the run after repeated identical actions.",
+      "field": "recovery",
+      "field_help": {
+        "fallback_model": "Model to switch to after retries are exhausted. Leave empty for no fallback.",
+        "max_retries": "Retries per failed model call. 0 with no fallback model means one failure kills the run.",
+        "stop_on_loop": "Stop the run after this many repeated actions. 0 switches loop detection off."
+      },
+      "field_options": {},
+      "icon": "RefreshCw",
+      "id": "recovery",
+      "name": "Recovery",
+      "schema": {
+        "description": "Retry, fallback model, stop rules when it loops or fails.",
+        "properties": {
+          "fallback_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fallback Model"
+          },
+          "max_retries": {
+            "default": 2,
+            "title": "Max Retries",
+            "type": "integer"
+          },
+          "stop_on_loop": {
+            "default": 3,
+            "title": "Stop On Loop",
+            "type": "integer"
+          }
+        },
+        "title": "Recovery",
+        "type": "object"
+      },
+      "scope": "per-run \u00b7 on model/tool failure",
+      "short": "Retries, fallbacks and stop rules that can't loop forever.",
+      "status": "supported"
+    },
+    {
+      "category": "Runtime Verification",
+      "description": "Output/schema validation, deterministic assertions and completion criteria checked before a run is marked successful. This is a PRD \u00a75.3 category; the Python core does not implement a runtime-verification primitive yet.",
+      "field": null,
+      "icon": "BadgeCheck",
+      "id": "verification",
+      "name": "Runtime Verification",
+      "planned_reason": "No runtime-verification primitive exists in the Python core yet (PRD \u00a75.3, P0 F15 \u2014 a later milestone). Eval cases are offline evaluation, not runtime verification, so they are not listed here either \u2014 edit them on the harness hub node.",
+      "scope": "per-run \u00b7 before success is reported",
+      "short": "Prove the run actually finished \u2014 before success is claimed.",
+      "status": "planned"
+    }
+  ],
+  "eval_defaults": {
+    "max_cost_usd": null,
+    "must_contain": [],
+    "must_not_contain": [],
+    "name": "",
+    "prompt": ""
+  },
+  "eval_help": {
+    "max_cost_usd": "Optional per-case cost cap. Leave empty for no cap.",
+    "must_contain": "Strings the answer must contain for the case to pass.",
+    "must_not_contain": "Strings the answer must NOT contain.",
+    "name": "Unique name for this eval case.",
+    "prompt": "The prompt the harness is run with."
+  },
+  "eval_schema": {
+    "description": "One test case: a prompt, what the answer must (not) contain.",
+    "properties": {
+      "max_cost_usd": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Max Cost Usd"
+      },
+      "must_contain": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Must Contain",
+        "type": "array"
+      },
+      "must_not_contain": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Must Not Contain",
+        "type": "array"
+      },
+      "name": {
+        "title": "Name",
+        "type": "string"
+      },
+      "prompt": {
+        "title": "Prompt",
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "prompt"
+    ],
+    "title": "EvalCase",
+    "type": "object"
+  },
+  "harness_help": {
+    "model": "Default model for the agent loop. Must be a LiteLLM model id. Models with a known price get exact cost estimates; others are estimated from a fallback price and lint-warned.",
+    "name": "A short, lowercase identifier for this harness. It becomes the harness name in the exported Python package."
+  },
+  "known_models": [
+    "gpt-4o-mini",
+    "gpt-4o",
+    "claude-haiku-4.5",
+    "claude-sonnet-4.5",
+    "gemini-2.5-flash"
+  ],
+  "spec_model": "HarnessSpec",
+  "version": 1
+}

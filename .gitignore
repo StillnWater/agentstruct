@@ -1,0 +1,45 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+*secret*.json
+
+# Frontend
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+
+# Agenstruct runtime data
+.agenstruct/
+traces/
+**/traces/*.jsonl
+*.jsonl
+!**/evaluations/test_cases.jsonl
+*-harness/
+generated/
+evaluation-output/
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+*.swp
