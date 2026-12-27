@@ -75,16 +75,13 @@ export function Navbar() {
 
         <div className="hidden items-center gap-6 lg:flex">
           <a
-            href="https://github.com"
-            // No public repo yet: link to github.com with an honest label.
-            aria-label="GitHub, repository not yet public (opens github.com)"
+            href="https://github.com/tanveer-arch/agentstruct"
+            aria-label="Agenstruct on GitHub"
             className="flex items-center gap-2 text-sm font-medium text-mist-dim transition-colors hover:text-mist focus-visible:outline-2 focus-visible:outline-aqua"
           >
             <GithubIcon className="h-4 w-4" />
             GitHub
-            <span className="font-mono text-[10px] font-semibold tracking-wide text-mist-faint uppercase">
-              Soon
-            </span>
+
           </a>
           <Button variant="primary" size="md" shape="rect" href="/studio/build">
             Get Started
@@ -127,12 +124,12 @@ export function Navbar() {
           </ul>
           <div className="mt-4 flex flex-col gap-2.5">
             <a
-              href="https://github.com"
-              aria-label="GitHub, repository not yet public (opens github.com)"
+              href="https://github.com/tanveer-arch/agentstruct"
+              aria-label="Agenstruct on GitHub"
               className="flex items-center gap-2 rounded-lg px-4 py-3 text-base font-medium text-mist-dim hover:bg-white/5 hover:text-mist"
             >
               <GithubIcon className="h-4 w-4" />
-              GitHub (coming soon)
+              GitHub
             </a>
             <Button
               variant="primary"
