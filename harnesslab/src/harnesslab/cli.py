@@ -21,12 +21,12 @@ from .evals import run_all_evals
 from .export import export_harness
 from .lint import lint_spec
 from .package import write_package
-from .primitives import HarnessSpec
+from .primitives import HarnessSpec, load_harness_spec
 from .runtime import Harness
 
 
 def _load_spec(project: Path) -> HarnessSpec:
-    return HarnessSpec.model_validate_json((project / "harness.json").read_text())
+    return load_harness_spec((project / "harness.json").read_text())
 
 
 def main(argv: list[str] | None = None) -> int:

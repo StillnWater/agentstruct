@@ -5,10 +5,116 @@ export) exists to make them testable and portable.
 """
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+import json
+import re
+from typing import Any, Callable
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# HarnessSpec schema versioning (PRD §5.5). The spec is the canonical
+# representation of a harness, so its format is versioned explicitly:
+# - Specs written before versioning existed have no schema_version;
+#   they are legacy "0.x" and migrate to the current version on load.
+# - A spec from a newer major version is rejected with a clear error,
+#   never silently misinterpreted.
+# - Unknown fields are forbidden (extra="forbid") for the same reason.
+CURRENT_SCHEMA_VERSION = "1.0"
+LEGACY_SCHEMA_VERSION = "0.0"  # pre-versioning specs (field absent)
+_VERSION_RE = re.compile(r"^(\d+)\.(\d+)$")
 
 
-class Memory(BaseModel):
+class UnsupportedSchemaVersionError(ValueError):
+    """A HarnessSpec declares a schema version this build cannot read."""
+
+
+def _parse_version(version: str) -> tuple[int, int]:
+    match = _VERSION_RE.match(str(version).strip())
+    if not match:
+        raise UnsupportedSchemaVersionError(
+            f"malformed schema_version {version!r}; expected 'MAJOR.MINOR'")
+    return int(match.group(1)), int(match.group(2))
+
+
+def _migrate_legacy_to_1_0(data: dict) -> dict:
+    """Pre-versioning spec -> 1.0. Only change: stamp the version.
+
+    Field defaults are filled by pydantic validation afterwards, so a
+    legacy spec loads exactly as it did before versioning existed.
+    """
+    out = dict(data)
+    out["schema_version"] = "1.0"
+    return out
+
+
+# Migration chain: (from_version, to_version) -> transform. Future
+# schema changes add one step here; load_harness_spec walks the chain.
+MIGRATIONS: dict[tuple[str, str], Callable[[dict], dict]] = {
+    (LEGACY_SCHEMA_VERSION, "1.0"): _migrate_legacy_to_1_0,
+}
+
+
+def migrate_spec_dict(data: dict) -> dict:
+    """Return ``data`` migrated to CURRENT_SCHEMA_VERSION.
+
+    Raises UnsupportedSchemaVersionError for malformed versions and
+    for versions newer than this build understands.
+    """
+    if not isinstance(data, dict):
+        raise UnsupportedSchemaVersionError(
+            f"HarnessSpec must be a mapping, got {type(data).__name__}")
+    version = str(data.get("schema_version") or LEGACY_SCHEMA_VERSION)
+    major, minor = _parse_version(version)
+    cur_major, cur_minor = _parse_version(CURRENT_SCHEMA_VERSION)
+    if (major, minor) > (cur_major, cur_minor):
+        raise UnsupportedSchemaVersionError(
+            f"HarnessSpec schema_version {version} is newer than this "
+            f"build supports ({CURRENT_SCHEMA_VERSION}); upgrade Agenstruct")
+    out = dict(data)
+    seen = set()
+    while version != CURRENT_SCHEMA_VERSION:
+        if version in seen:
+            raise UnsupportedSchemaVersionError(
+                f"migration cycle at schema_version {version}")
+        seen.add(version)
+        step = next(
+            ((src, dst) for (src, dst) in MIGRATIONS if src == version), None)
+        if step is None:
+            raise UnsupportedSchemaVersionError(
+                f"no migration path from schema_version {version} "
+                f"to {CURRENT_SCHEMA_VERSION}")
+        out = MIGRATIONS[step](out)
+        version = step[1]
+    return out
+
+
+def load_harness_spec(data: "dict | str") -> "HarnessSpec":
+    """Load a HarnessSpec from a dict or JSON string, migrating first.
+
+    This is the supported entry point for spec data from disk, the
+    frontend, or generated packages. Direct ``HarnessSpec(...)``
+    construction stays strict: it accepts only the current version.
+    """
+    if isinstance(data, str):
+        data = json.loads(data)
+    return HarnessSpec.model_validate(migrate_spec_dict(data))
+
+
+def spec_to_json(spec: "HarnessSpec") -> str:
+    """Deterministic serialization: sorted keys, stable formatting.
+
+    Same spec -> same bytes, so fingerprints and Git diffs are stable.
+    """
+    return json.dumps(spec.model_dump(), sort_keys=True, indent=2) + "\n"
+
+
+class _SpecModel(BaseModel):
+    """Base for spec models: unknown fields are an error (PRD §5.5)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+
+class Memory(_SpecModel):
     """What persists across sessions, what gets forgotten."""
 
     store: str = "sqlite"  # sqlite | json | none
@@ -16,7 +122,7 @@ class Memory(BaseModel):
     forget_after_days: int = 30
 
 
-class ContextBudget(BaseModel):
+class ContextBudget(_SpecModel):
     """Max tokens, when to compact/summarize, what never gets dropped."""
 
     max_tokens: int = 8000
@@ -24,7 +130,7 @@ class ContextBudget(BaseModel):
     never_drop: list[str] = Field(default_factory=lambda: ["system"])
 
 
-class Guardrails(BaseModel):
+class Guardrails(_SpecModel):
     """Which tools are allowed, what needs human approval, what gets blocked."""
 
     allowed_tools: list[str] = Field(default_factory=list)
@@ -42,7 +148,7 @@ class Guardrails(BaseModel):
         return "allow"
 
 
-class CostBudget(BaseModel):
+class CostBudget(_SpecModel):
     """Max $ / tokens per run and per user, what happens at the cap."""
 
     max_usd_per_run: float = 0.50
@@ -53,7 +159,7 @@ class CostBudget(BaseModel):
         return cost_usd > self.max_usd_per_run
 
 
-class Recovery(BaseModel):
+class Recovery(_SpecModel):
     """Retry, fallback model, stop rules when it loops or fails."""
 
     max_retries: int = 2
@@ -61,7 +167,7 @@ class Recovery(BaseModel):
     stop_on_loop: int = 3
 
 
-class EvalCase(BaseModel):
+class EvalCase(_SpecModel):
     """One test case: a prompt, what the answer must (not) contain."""
 
     name: str
@@ -71,10 +177,11 @@ class EvalCase(BaseModel):
     max_cost_usd: float | None = None
 
 
-class HarnessSpec(BaseModel):
+class HarnessSpec(_SpecModel):
     """The whole harness, as the canvas saves it. Export renders this to harness.py."""
 
     name: str
+    schema_version: str = CURRENT_SCHEMA_VERSION
     model: str = "gpt-4o-mini"
     memory: Memory = Field(default_factory=Memory)
     context: ContextBudget = Field(default_factory=ContextBudget)
@@ -82,3 +189,17 @@ class HarnessSpec(BaseModel):
     cost: CostBudget = Field(default_factory=CostBudget)
     recovery: Recovery = Field(default_factory=Recovery)
     evals: list[EvalCase] = Field(default_factory=list)
+
+    @field_validator("schema_version")
+    @classmethod
+    def _check_schema_version(cls, value: str) -> str:
+        # Direct construction is strict: only the current version.
+        # Older specs must go through load_harness_spec() so the
+        # migration is explicit, never silent.
+        _parse_version(value)
+        if value != CURRENT_SCHEMA_VERSION:
+            raise UnsupportedSchemaVersionError(
+                f"HarnessSpec schema_version {value!r} != current "
+                f"{CURRENT_SCHEMA_VERSION}; load via load_harness_spec() "
+                "to migrate")
+        return value

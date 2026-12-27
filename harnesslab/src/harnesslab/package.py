@@ -239,7 +239,7 @@ and re-generate — to change the harness; the runtime reads from here.
 """
 from __future__ import annotations
 
-from .primitives import HarnessSpec
+from .primitives import HarnessSpec, load_harness_spec
 
 SPEC_SHA256 = "{fingerprint}"
 
@@ -248,7 +248,7 @@ SPEC = {spec_py}
 
 def load_spec() -> HarnessSpec:
     """The HarnessSpec this package was built from, validated on load."""
-    return HarnessSpec.model_validate(SPEC)
+    return load_harness_spec(SPEC)
 '''
 
 

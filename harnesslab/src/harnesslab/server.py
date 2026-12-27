@@ -84,7 +84,7 @@ from pydantic import ValidationError
 
 from .lint import lint_spec
 from .package import build_package, package_zip_bytes
-from .primitives import HarnessSpec
+from .primitives import HarnessSpec, load_harness_spec
 from .registry import components_payload
 from .runs import (
     TERMINAL_STATUSES,
@@ -137,7 +137,7 @@ def validate_spec_dict(payload: dict) -> dict:
       canonical_json — the same, as a pretty-printed JSON string
     """
     try:
-        spec = HarnessSpec.model_validate(payload)
+        spec = load_harness_spec(payload)
     except ValidationError as exc:
         return {
             "valid": False,
@@ -217,7 +217,7 @@ def _exportable_spec(payload: dict) -> tuple[HarnessSpec | None, dict]:
     ``validate_spec_dict`` so the studio renders it the same way.
     """
     try:
-        spec = HarnessSpec.model_validate(payload)
+        spec = load_harness_spec(payload)
     except ValidationError as exc:
         return None, {
             "valid": False,
@@ -317,7 +317,7 @@ def create_run(payload: dict):
 
     manager = get_manager()
     try:
-        spec = HarnessSpec.model_validate(payload.get("spec") or {})
+        spec = load_harness_spec(payload.get("spec") or {})
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail={
             "errors": [
@@ -628,7 +628,7 @@ def create_evaluation(payload: dict):
 
     manager = get_evaluation_manager()
     try:
-        spec = HarnessSpec.model_validate(payload.get("spec") or {})
+        spec = load_harness_spec(payload.get("spec") or {})
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail={
             "errors": [

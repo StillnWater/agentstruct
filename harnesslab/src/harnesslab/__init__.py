@@ -33,6 +33,7 @@ from .package import (
 from .lint import LintFinding, lint_spec
 from .registry import REGISTRY, components_payload
 from .primitives import (
+    CURRENT_SCHEMA_VERSION,
     ContextBudget,
     CostBudget,
     EvalCase,
@@ -40,6 +41,10 @@ from .primitives import (
     HarnessSpec,
     Memory,
     Recovery,
+    UnsupportedSchemaVersionError,
+    load_harness_spec,
+    migrate_spec_dict,
+    spec_to_json,
 )
 from .runtime import Harness
 
@@ -54,6 +59,11 @@ __all__ = [
     "ToolBlockedError",
     "CAPABILITY_MATRIX",
     "HarnessSpec",
+    "CURRENT_SCHEMA_VERSION",
+    "load_harness_spec",
+    "migrate_spec_dict",
+    "spec_to_json",
+    "UnsupportedSchemaVersionError",
     "Memory",
     "ContextBudget",
     "Guardrails",
