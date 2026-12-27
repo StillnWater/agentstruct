@@ -73,6 +73,19 @@ export function summarize(id: PrimitiveId, config: Record<string, unknown>): str
           ? `fallback: ${String(config.fallback_model)}`
           : "no fallback model",
       ];
+    case "verification": {
+      const checks =
+        list(config.must_contain).length +
+        list(config.must_not_contain).length +
+        list(config.json_required_keys).length +
+        (config.require_json ? 1 : 0);
+      return [
+        config.enabled ? `${checks} check(s) · on failure: ${String(config.on_failure ?? "stop")}` : "disabled — no gate applied",
+        list(config.must_contain).length > 0
+          ? `must contain: ${list(config.must_contain).join(", ")}`
+          : "no required content",
+      ];
+    }
   }
 }
 

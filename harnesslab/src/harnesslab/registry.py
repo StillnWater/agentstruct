@@ -14,10 +14,9 @@ The six PRD categories (§5.3) map onto the Python core honestly:
 - Tool Governance     -> Guardrails      (supported)
 - Resource Governance -> CostBudget      (supported)
 - Reliability & Recovery -> Recovery     (supported)
-- Runtime Verification   -> *not implemented in the Python core yet*
+- Runtime Verification   -> Verification  (supported)
 
-Runtime Verification is therefore listed with status ``planned`` and no
-schema. EvalCase is NOT presented as runtime verification: PRD §5.3 is
+EvalCase is NOT presented as runtime verification: PRD §5.3 is
 explicit that offline evaluation and runtime verification are separate
 subsystems. Eval cases belong to the harness itself and are edited on
 the hub node in the studio.
@@ -32,6 +31,7 @@ from .primitives import (
     HarnessSpec,
     Memory,
     Recovery,
+    Verification,
 )
 
 # Model names the runtime has prices for (runtime.PRICING). The studio
@@ -216,21 +216,25 @@ REGISTRY: list[ComponentEntry] = [
         name="Runtime Verification",
         short="Prove the run actually finished — before success is claimed.",
         description=(
-            "Output/schema validation, deterministic assertions and "
-            "completion criteria checked before a run is marked "
-            "successful. This is a PRD §5.3 category; the Python core "
-            "does not implement a runtime-verification primitive yet."
+            "Deterministic completion criteria checked before a run "
+            "is marked successful: required/forbidden output content, "
+            "length bounds and JSON structure. Checks one execution; "
+            "offline evaluation measures a dataset — separate systems."
         ),
         icon="BadgeCheck",
-        field=None,
-        model=None,
-        status="planned",
-        planned_reason=(
-            "No runtime-verification primitive exists in the Python core "
-            "yet (PRD §5.3, P0 F15 — a later milestone). Eval cases are "
-            "offline evaluation, not runtime verification, so they are "
-            "not listed here either — edit them on the harness hub node."
-        ),
+        field="verification",
+        model=Verification,
+        field_help={
+            "enabled": "Master switch. Disabled or no checks configured means no gate is applied.",
+            "must_contain": "Substrings the output must contain for the run to claim success.",
+            "must_not_contain": "Substrings that fail the run if present in the output.",
+            "min_chars": "Minimum output length in characters. 0 disables.",
+            "max_chars": "Maximum output length in characters. Empty disables.",
+            "require_json": "Output must parse as JSON.",
+            "json_required_keys": "Top-level keys the JSON output must contain.",
+            "on_failure": "'stop' fails the run; 'warn' records the failure in the trace and continues.",
+        },
+        field_options={"on_failure": ["stop", "warn"]},
         scope="per-run · before success is reported",
     ),
 ]

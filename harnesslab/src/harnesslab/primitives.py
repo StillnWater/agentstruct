@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 # - A spec from a newer major version is rejected with a clear error,
 #   never silently misinterpreted.
 # - Unknown fields are forbidden (extra="forbid") for the same reason.
-CURRENT_SCHEMA_VERSION = "1.0"
+CURRENT_SCHEMA_VERSION = "1.1"
 LEGACY_SCHEMA_VERSION = "0.0"  # pre-versioning specs (field absent)
 _VERSION_RE = re.compile(r"^(\d+)\.(\d+)$")
 
@@ -48,8 +48,21 @@ def _migrate_legacy_to_1_0(data: dict) -> dict:
 
 # Migration chain: (from_version, to_version) -> transform. Future
 # schema changes add one step here; load_harness_spec walks the chain.
+def _migrate_1_0_to_1_1(data: dict) -> dict:
+    """1.0 -> 1.1: adds the Runtime Verification primitive.
+
+    Additive only: the new ``verification`` field defaults to
+    disabled, which passes every run exactly as 1.0
+    behaved (no gate configured, no gate applied).
+    """
+    out = dict(data)
+    out["schema_version"] = "1.1"
+    return out
+
+
 MIGRATIONS: dict[tuple[str, str], Callable[[dict], dict]] = {
     (LEGACY_SCHEMA_VERSION, "1.0"): _migrate_legacy_to_1_0,
+    ("1.0", "1.1"): _migrate_1_0_to_1_1,
 }
 
 
@@ -167,6 +180,31 @@ class Recovery(_SpecModel):
     stop_on_loop: int = 3
 
 
+class Verification(_SpecModel):
+    """Runtime Verification: completion criteria for one execution.
+
+    Deterministic assertions checked before success is reported
+    (PRD §5.3 category 6). Distinct from offline evaluation, which
+    measures a dataset. No checks configured = no gate applied.
+    """
+
+    enabled: bool = False
+    must_contain: list[str] = Field(default_factory=list)
+    must_not_contain: list[str] = Field(default_factory=list)
+    min_chars: int = 0
+    max_chars: int | None = None
+    require_json: bool = False
+    json_required_keys: list[str] = Field(default_factory=list)
+    on_failure: str = "stop"  # stop | warn
+
+    @property
+    def has_checks(self) -> bool:
+        return bool(
+            self.must_contain or self.must_not_contain or self.min_chars > 0
+            or self.max_chars is not None or self.require_json
+            or self.json_required_keys)
+
+
 class EvalCase(_SpecModel):
     """One test case: a prompt, what the answer must (not) contain."""
 
@@ -188,6 +226,7 @@ class HarnessSpec(_SpecModel):
     guardrails: Guardrails = Field(default_factory=Guardrails)
     cost: CostBudget = Field(default_factory=CostBudget)
     recovery: Recovery = Field(default_factory=Recovery)
+    verification: Verification = Field(default_factory=Verification)
     evals: list[EvalCase] = Field(default_factory=list)
 
     @field_validator("schema_version")

@@ -128,4 +128,24 @@ def lint_spec(spec: HarnessSpec) -> list[LintFinding]:
             findings.append(LintFinding("warning", "Evals", "eval-no-criteria",
                 f"eval {case.name!r} has no success criteria — it passes no matter what the answer is.",
                 "Add must_contain, must_not_contain, or a max_cost_usd."))
+    # --- Runtime Verification -------------------------------------------
+    ver = spec.verification
+    if ver.enabled and not ver.has_checks:
+        findings.append(LintFinding("warning", "Runtime Verification", "no-checks-configured",
+            "Verification is enabled but no checks are configured, so no gate is applied.",
+            "Add must_contain / length / JSON checks, or disable verification."))
+    if ver.max_chars is not None and ver.min_chars > ver.max_chars:
+        findings.append(LintFinding("error", "Runtime Verification", "min-chars>max-chars",
+            f"min_chars ({ver.min_chars}) exceeds max_chars ({ver.max_chars}) — no output can pass.",
+            "Set min_chars at or below max_chars."))
+    overlap = sorted(set(ver.must_contain) & set(ver.must_not_contain))
+    if overlap:
+        findings.append(LintFinding("error", "Runtime Verification", "contain-overlap",
+            f"{overlap} must both appear and not appear — verification can never pass.",
+            "Remove the overlap from one list."))
+    if ver.on_failure not in ("stop", "warn"):
+        findings.append(LintFinding("error", "Runtime Verification", "unknown-on-failure",
+            f"on_failure is {ver.on_failure!r}; only 'stop' and 'warn' are honoured.",
+            "Set on_failure to 'stop' or 'warn'."))
+
     return findings

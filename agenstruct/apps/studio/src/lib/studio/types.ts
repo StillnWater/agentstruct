@@ -14,7 +14,8 @@ export type PrimitiveId =
   | "memory"
   | "guardrails"
   | "cost"
-  | "recovery";
+  | "recovery"
+  | "verification";
 
 export const PRIMITIVE_IDS: PrimitiveId[] = [
   "context",
@@ -22,6 +23,7 @@ export const PRIMITIVE_IDS: PrimitiveId[] = [
   "guardrails",
   "cost",
   "recovery",
+  "verification",
 ];
 
 /** LintFinding.primitive display name -> primitive id. */
@@ -31,6 +33,7 @@ export const PRIMITIVE_BY_DISPLAY: Record<string, PrimitiveId> = {
   Guardrails: "guardrails",
   "Cost Budget": "cost",
   Recovery: "recovery",
+  "Runtime Verification": "verification",
 };
 
 /** HarnessSpec field name -> primitive id. */
@@ -40,6 +43,7 @@ export const PRIMITIVE_BY_FIELD: Record<string, PrimitiveId> = {
   guardrails: "guardrails",
   cost: "cost",
   recovery: "recovery",
+  verification: "verification",
 };
 
 export type JsonSchemaProperty = {
@@ -192,6 +196,7 @@ export type DraftSpec = {
   guardrails?: Record<string, unknown>;
   cost?: Record<string, unknown>;
   recovery?: Record<string, unknown>;
+  verification?: Record<string, unknown>;
   evals: EvalCaseDraft[];
 };
 
@@ -207,6 +212,7 @@ export const PRIMITIVE_SLOTS: Record<PrimitiveId, NodePosition> = {
   guardrails: { x: 850, y: 490 },
   cost: { x: 470, y: 640 },
   recovery: { x: 90, y: 320 },
+  verification: { x: 90, y: 20 },
 };
 
 /** Which hub handle an edge from a primitive targets. */
@@ -216,6 +222,7 @@ export const PRIMITIVE_HUB_HANDLE: Record<PrimitiveId, string> = {
   guardrails: "hub-right",
   cost: "hub-bottom",
   recovery: "hub-left",
+  verification: "hub-left",
 };
 
 export const DRAFT_STORAGE_KEY = "agenstruct.studio.draft.v1";

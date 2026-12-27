@@ -84,7 +84,7 @@ EXPORTER_VERSION = "0.1.0"
 # Files copied verbatim from the installed harnesslab package. Relative
 # imports inside them (``from .primitives import ...``) keep working
 # unchanged because they land in the same generated package directory.
-VENDORED_MODULES = ("primitives.py", "runtime.py", "evals.py", "lint.py")
+VENDORED_MODULES = ("primitives.py", "runtime.py", "evals.py", "lint.py", "verification.py")
 
 # Fixed zip entry timestamp (1980-01-01) so archives are reproducible.
 _ZIP_DATE = (1980, 1, 1, 0, 0, 0)

@@ -47,6 +47,7 @@ from typing import Any, Awaitable, Callable, Union
 
 from .primitives import HarnessSpec
 from .runtime import RunResult, estimate_cost_usd, redact_text
+from .verification import verify_output
 
 CAPABILITY_MATRIX: dict[str, str] = {
     "integration_level": "1 (outer wrapper)",
@@ -223,6 +224,18 @@ class WrappedAgent:
                 "streaming callables are not supported by the Level 1 "
                 "adapter; return a complete result instead")
         out = raw if isinstance(raw, AgentOutput) else AgentOutput(text=str(raw))
+        config = self.spec.verification
+        if config.enabled and config.has_checks:
+            verdict = verify_output(config, out.text)
+            self._log(run_id, verdict.to_event())
+            if not verdict.passed:
+                reason = f"runtime verification failed: {verdict.summary()}"
+                if config.on_failure == "warn":
+                    self._log(run_id, {"event": "verification_warning",
+                                       "reason": reason})
+                else:
+                    self._log(run_id, {"event": "blocked", "reason": reason})
+                    return self._finish_failed(run_id, started, reason)
         duration_ms = int((time.monotonic() - started) * 1000)
         total = None
         if out.prompt_tokens is not None and out.completion_tokens is not None:

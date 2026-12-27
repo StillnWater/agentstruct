@@ -41,10 +41,10 @@ def test_registry_schemas_come_from_live_models():
     assert by_id["cost"]["schema"]["properties"]["on_cap"]["default"] == "stop"
     assert by_id["cost"]["schema"]["properties"]["max_usd_per_run"]["default"] == 0.5
     assert by_id["recovery"]["defaults"]["max_retries"] == 2
-    # Runtime Verification is honestly planned: no schema, no defaults.
-    assert by_id["verification"]["status"] == "planned"
-    assert "schema" not in by_id["verification"]
-    assert "planned_reason" in by_id["verification"]
+    # Runtime Verification shipped in schema 1.1: live schema + defaults.
+    assert by_id["verification"]["status"] == "supported"
+    assert by_id["verification"]["defaults"]["enabled"] is False
+    assert "must_contain" in by_id["verification"]["schema"]["properties"]
 
 
 def test_validate_accepts_valid_spec_and_returns_canonical():

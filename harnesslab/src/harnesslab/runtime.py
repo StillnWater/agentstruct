@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .primitives import HarnessSpec
+from .verification import verify_output
 
 # Rough list prices, USD per 1M tokens (input, output). Same table spendguard uses.
 PRICING = {
@@ -102,6 +103,28 @@ class Harness:
         with open(self.trace_dir / f"{run_id}.jsonl", "a") as f:
             f.write(json.dumps(record) + "\n")
 
+    def _verify(self, run_id: str, text: str) -> str | None:
+        """Runtime Verification gate (PRD §5.3.6).
+
+        Returns a failure reason when verification fails and
+        on_failure='stop'; None when the run may claim success.
+        The verification event is always traced when checks exist,
+        pass or fail — evidence, not just a verdict.
+        """
+        config = self.spec.verification
+        if not config.enabled or not config.has_checks:
+            return None
+        result = verify_output(config, text)
+        self._log(run_id, result.to_event())
+        if result.passed:
+            return None
+        reason = f"runtime verification failed: {result.summary()}"
+        if config.on_failure == "warn":
+            self._log(run_id, {"event": "verification_warning",
+                               "reason": reason})
+            return None
+        return reason
+
     def run(self, prompt: str, tool_calls: list[str] | None = None) -> RunResult:
         started = time.monotonic()
         # Unique per run: a plain timestamp collides when two runs start
@@ -164,6 +187,10 @@ class Harness:
         # model run.
         if self.spec.model == "mock" or os.environ.get("HARNESSLAB_MOCK_MODEL") == "1":
             text = f"[mock] {self.spec.model} would answer: {prompt}"
+            failure = self._verify(run_id, text)
+            if failure:
+                self._log(run_id, {"event": "blocked", "reason": failure})
+                return _failed(failure)
             duration_ms = int((time.monotonic() - started) * 1000)
             self._log(run_id, {"event": "done", "cost_usd": 0.0, "mock": True})
             self._log(run_id, {
@@ -194,6 +221,10 @@ class Harness:
                 )
                 call_ms = int((time.monotonic() - call_started) * 1000)
                 text = resp.choices[0].message.content or ""
+                failure = self._verify(run_id, text)
+                if failure:
+                    self._log(run_id, {"event": "blocked", "reason": failure})
+                    return _failed(failure)
                 usage = resp.usage
                 in_price, out_price = PRICING.get(self.spec.model, (1.0, 5.0))
                 cost = (usage.prompt_tokens / 1_000_000) * in_price + (

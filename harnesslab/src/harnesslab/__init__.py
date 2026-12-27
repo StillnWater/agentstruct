@@ -42,14 +42,19 @@ from .primitives import (
     Memory,
     Recovery,
     UnsupportedSchemaVersionError,
+    Verification,
     load_harness_spec,
     migrate_spec_dict,
     spec_to_json,
 )
 from .runtime import Harness
+from .verification import CheckResult, VerificationResult, verify_output
 
 __all__ = [
     "Harness",
+    "verify_output",
+    "VerificationResult",
+    "CheckResult",
     "wrap_agent",
     "WrappedAgent",
     "AgentContext",
@@ -69,6 +74,7 @@ __all__ = [
     "Guardrails",
     "CostBudget",
     "Recovery",
+    "Verification",
     "EvalCase",
     "export_harness",
     "build_package",

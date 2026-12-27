@@ -20,7 +20,7 @@ Agenstruct treats that harness as engineering infrastructure. You compose it vis
 
 Visually compose harness architecture in Build Studio, configure policies through schema-driven controls, validate against the real Python core, and compile the design into a modular Python package.
 
-Implemented today: hub-and-spoke canvas, five live primitives, HarnessSpec validation, Harness Lint, source inspector, package download, draft autosave.
+Implemented today: hub-and-spoke canvas, six live primitives, HarnessSpec validation, Harness Lint, source inspector, package download, draft autosave.
 
 ### INTEGRATE
 
@@ -41,7 +41,7 @@ Implemented today: Run Studio, mock runs, dry-run evaluation, Trace Explorer, da
 - Tool Governance — implemented
 - Resource Governance — implemented
 - Reliability & Recovery — implemented
-- Runtime Verification — planned
+- Runtime Verification — implemented (schema 1.1)
 
 ## Genuine product evidence
 
@@ -237,7 +237,7 @@ The package vendors the runtime at export time, so later core fixes require re-e
 
 | Area | Implemented | Planned / not yet verified |
 |---|---|---|
-| BUILD | Visual canvas, five primitives, validation, lint, compiler, source inspector, package download | Runtime Verification primitive |
+| BUILD | Visual canvas, six primitives, validation, lint, compiler, source inspector, package download | Custom Component SDK, templates/Harness Packs |
 | INTEGRATE | BYOA Level 1 callable adapter, LiteLLM provider configuration, CLI, package export | SDK, Custom Component SDK, MCP, framework adapters, spec import |
 | RUN | Mock run, dry-run, subprocess execution, traces, history, Trace Explorer | Live provider verification, checkpoint/resume, hardened sandbox |
 | EVALUATE | Datasets, evaluations, metrics, replay, A/B comparison, Failure Autopsy CLI | Repeated-run statistics, GitHub Actions eval workflows, scorecard |
@@ -265,7 +265,6 @@ CI runs the same checks without provider API keys.
 ## Known limitations
 
 - Live provider run/evaluation/comparison has not been verified.
-- Runtime Verification is planned.
 - Framework adapters, MCP, public SDK, and Custom Component SDK are planned. BYOA is Level 1 only: internal agent tool/model calls are not intercepted.
 - HarnessSpec is versioned (`schema_version: "1.0"`) with legacy migration; the Studio frontend does not send the field yet (server migrates).
 - Subprocess execution is not a hardened sandbox.
@@ -280,7 +279,7 @@ CI runs the same checks without provider API keys.
 1. ~~Public repository and SWOC readiness~~ — done 2026-12-27.
 2. ~~Generic Python callable adapter with an honest enforcement contract~~ — done 2026-12-27 (Level 1).
 3. ~~HarnessSpec versioning and migrations~~ — done 2026-12-27 (schema 1.0).
-4. Runtime Verification primitive.
+4. ~~Runtime Verification primitive~~ — done 2026-12-27 (schema 1.1).
 5. Live provider verification.
 6. Python SDK, Custom Component SDK, MCP, and one framework adapter.
 7. Evaluation scorecard, GitHub Actions workflows, and Harness Packs.

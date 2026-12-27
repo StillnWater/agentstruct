@@ -18,12 +18,12 @@ LEGACY = {"name": "support-agent", "model": "gpt-4o-mini",
 
 
 def test_new_spec_carries_current_version():
-    assert HarnessSpec(name="x").schema_version == CURRENT_SCHEMA_VERSION == "1.0"
+    assert HarnessSpec(name="x").schema_version == CURRENT_SCHEMA_VERSION == "1.1"
 
 
 def test_legacy_spec_without_version_migrates():
     spec = load_harness_spec(dict(LEGACY))
-    assert spec.schema_version == "1.0"
+    assert spec.schema_version == "1.1"
     assert spec.guardrails.blocked == ["delete_account"]
     assert spec.cost.max_usd_per_run == 0.50  # defaults filled
 
@@ -42,7 +42,7 @@ def test_future_version_rejected_clearly():
     with pytest.raises(UnsupportedSchemaVersionError, match="newer"):
         load_harness_spec({"name": "x", "schema_version": "2.0"})
     with pytest.raises(UnsupportedSchemaVersionError, match="newer"):
-        load_harness_spec({"name": "x", "schema_version": "1.1"})
+        load_harness_spec({"name": "x", "schema_version": "1.2"})
 
 
 def test_malformed_version_rejected():
@@ -78,7 +78,7 @@ def test_deterministic_serialization():
     a, b = spec_to_json(spec), spec_to_json(load_harness_spec(spec_to_json(spec)))
     assert a == b
     assert list(json.loads(a).keys()) == sorted(json.loads(a).keys())
-    assert json.loads(a)["schema_version"] == "1.0"
+    assert json.loads(a)["schema_version"] == "1.1"
 
 
 def test_round_trip_preserves_spec():
