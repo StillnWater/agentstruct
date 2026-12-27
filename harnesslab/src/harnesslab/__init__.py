@@ -1,5 +1,15 @@
 """Public API: Harness + the 6 primitives, plus lint / autopsy / A-B."""
 from .ab import ABResult, ABRow, run_ab
+from .byoa import (
+    CAPABILITY_MATRIX,
+    AgentContext,
+    AgentOutput,
+    AgentTimeoutError,
+    ApprovalRequiredError,
+    ToolBlockedError,
+    WrappedAgent,
+    wrap_agent,
+)
 from .autopsy import Autopsy, autopsy_for_result
 from .comparisons import (
     ComparisonManager,
@@ -35,6 +45,14 @@ from .runtime import Harness
 
 __all__ = [
     "Harness",
+    "wrap_agent",
+    "WrappedAgent",
+    "AgentContext",
+    "AgentOutput",
+    "AgentTimeoutError",
+    "ApprovalRequiredError",
+    "ToolBlockedError",
+    "CAPABILITY_MATRIX",
     "HarnessSpec",
     "Memory",
     "ContextBudget",
