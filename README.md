@@ -6,7 +6,7 @@ Agenstruct is an open-source, local-first visual IDE for building, integrating, 
 
 ![Agenstruct landing page](agenstruct/docs/design/redesign-preview/final-landing-desktop.png)
 
-> Status: working local MVP core. The Build → Run → Evaluate → Replay → Compare loop is implemented for mock execution and dry-run evaluation. Live provider execution code exists but has not yet been verified with a real provider key. INTEGRATE features such as BYOA and framework adapters are planned, not shipped. Licensed under the [MIT License](LICENSE).
+> Status: working local MVP core. The Build → Run → Evaluate → Replay → Compare loop is implemented for mock execution and dry-run evaluation. Live provider execution code exists but has not yet been verified with a real provider key. BYOA Level 1 callable adapter and HarnessSpec schema versioning shipped 2026-12-27; framework adapters are planned, not shipped. Licensed under the [MIT License](LICENSE).
 
 ## The problem
 
@@ -26,7 +26,7 @@ Implemented today: hub-and-spoke canvas, five live primitives, HarnessSpec valid
 
 Bring existing agents, frameworks, model providers, tools, and custom components into Agenstruct without forcing a rewrite.
 
-Implemented today: LiteLLM-based provider configuration through environment variables and a CLI. Planned: generic Python callable adapter, public Python SDK, Custom Component SDK, MCP integration, and framework adapters. Adapters must state honestly what they can observe and enforce; black-box integration must not claim internal policy enforcement without hooks.
+Implemented today: generic Python callable BYOA adapter (Level 1 outer wrapper, honest enforcement contract), LiteLLM-based provider configuration through environment variables, and a CLI. Planned: public Python SDK, Custom Component SDK, MCP integration, and framework adapters. Adapters must state honestly what they can observe and enforce; black-box integration must not claim internal policy enforcement without hooks.
 
 ### RUN & EVALUATE
 
@@ -238,7 +238,7 @@ The package vendors the runtime at export time, so later core fixes require re-e
 | Area | Implemented | Planned / not yet verified |
 |---|---|---|
 | BUILD | Visual canvas, five primitives, validation, lint, compiler, source inspector, package download | Runtime Verification primitive |
-| INTEGRATE | LiteLLM provider configuration, CLI, package export | BYOA callable adapter, SDK, Custom Component SDK, MCP, framework adapters, spec import |
+| INTEGRATE | BYOA Level 1 callable adapter, LiteLLM provider configuration, CLI, package export | SDK, Custom Component SDK, MCP, framework adapters, spec import |
 | RUN | Mock run, dry-run, subprocess execution, traces, history, Trace Explorer | Live provider verification, checkpoint/resume, hardened sandbox |
 | EVALUATE | Datasets, evaluations, metrics, replay, A/B comparison, Failure Autopsy CLI | Repeated-run statistics, GitHub Actions eval workflows, scorecard |
 
@@ -266,8 +266,8 @@ CI runs the same checks without provider API keys.
 
 - Live provider run/evaluation/comparison has not been verified.
 - Runtime Verification is planned.
-- BYOA, framework adapters, MCP, public SDK, and Custom Component SDK are planned.
-- HarnessSpec does not yet have an explicit `schema_version` or migration system.
+- Framework adapters, MCP, public SDK, and Custom Component SDK are planned. BYOA is Level 1 only: internal agent tool/model calls are not intercepted.
+- HarnessSpec is versioned (`schema_version: "1.0"`) with legacy migration; the Studio frontend does not send the field yet (server migrates).
 - Subprocess execution is not a hardened sandbox.
 - Generated packages need re-export after core runtime fixes.
 - No frontend or end-to-end test suite exists yet.
@@ -277,11 +277,11 @@ CI runs the same checks without provider API keys.
 
 ## Roadmap
 
-1. Public repository and SWOC readiness.
-2. Generic Python callable adapter with an honest enforcement contract.
-3. Runtime Verification primitive.
-4. Live provider verification.
-5. HarnessSpec versioning and migrations.
+1. ~~Public repository and SWOC readiness~~ — done 2026-12-27.
+2. ~~Generic Python callable adapter with an honest enforcement contract~~ — done 2026-12-27 (Level 1).
+3. ~~HarnessSpec versioning and migrations~~ — done 2026-12-27 (schema 1.0).
+4. Runtime Verification primitive.
+5. Live provider verification.
 6. Python SDK, Custom Component SDK, MCP, and one framework adapter.
 7. Evaluation scorecard, GitHub Actions workflows, and Harness Packs.
 
